@@ -244,9 +244,34 @@
     });
   }
 
+  const XB = C.extraBlocks || [];
+
   function renderMaterials() {
-    view.innerHTML = C.pages.map((p, i) => `<a class="list-link" href="#/page/${i}">${esc(p.title)}</a>`).join("") +
+    let html = C.pages.map((p, i) => `<a class="list-link" href="#/page/${i}">${esc(p.title)}</a>`).join("") +
       `<a class="list-link" href="https://claude.ai/artifact/FE2zorBVc4RKNgsbihXgQ9" target="_blank" rel="noopener">Исходный документ программы</a>`;
+    XB.forEach((b, bi) => {
+      html += `<div class="block-head"><h2>${esc(b.title)}</h2><div class="muted">${b.desc}</div></div>` +
+        b.pages.map((p, i) => `<a class="list-link" href="#/xpage/${bi}-${i}">${esc(p.title)}</a>`).join("");
+    });
+    view.innerHTML = html;
+  }
+
+  function xpage(arg) {
+    const [bi, i] = String(arg || "").split("-").map(Number);
+    const b = XB[bi];
+    return b && b.pages[i] ? { b, bi, i, p: b.pages[i] } : null;
+  }
+
+  function renderXPage(arg) {
+    const x = xpage(arg);
+    if (!x) return go("#/materials");
+    const prev = x.b.pages[x.i - 1], next = x.b.pages[x.i + 1];
+    view.innerHTML = `<div class="card content"><div class="eyebrow">${esc(x.b.title)} · ${x.i + 1} из ${x.b.pages.length}</div>
+      <h2>${esc(x.p.title)}</h2>${x.p.html}</div>
+      <div class="btn-row" style="justify-content:space-between">
+        ${prev ? `<a class="btn secondary" href="#/xpage/${x.bi}-${x.i - 1}">‹ Назад</a>` : "<span></span>"}
+        ${next ? `<a class="btn secondary" href="#/xpage/${x.bi}-${x.i + 1}">Дальше ›</a>` : ""}
+      </div>`;
   }
 
   function renderPage(i) {
@@ -324,18 +349,20 @@
   function route() {
     const h = location.hash || "#/today";
     const [, name, arg] = h.split("/");
-    const tab = { today: "today", program: "program", lesson: "program", materials: "materials", page: "materials", journal: "journal" }[name] || "today";
+    const tab = { today: "today", program: "program", lesson: "program", materials: "materials", page: "materials", xpage: "materials", journal: "journal" }[name] || "today";
     document.querySelectorAll(".tabbar a").forEach((a) => a.classList.toggle("active", a.dataset.tab === tab));
-    const sub = name === "lesson" || name === "page";
+    const sub = name === "lesson" || name === "page" || name === "xpage";
     backBtn.hidden = !sub;
     titleEl.textContent = {
       today: "Сегодня", program: "Программа", materials: "Материалы", journal: "Журнал",
       lesson: `Урок ${arg}`, page: (C.pages[arg] || {}).title || "Материалы",
+      xpage: (xpage(arg) || { b: { title: "Материалы" } }).b.title,
     }[name] || "Сегодня";
     if (name === "program") renderProgram();
     else if (name === "lesson") renderLesson(Number(arg));
     else if (name === "materials") renderMaterials();
     else if (name === "page") renderPage(Number(arg));
+    else if (name === "xpage") renderXPage(arg);
     else if (name === "journal") renderJournal();
     else renderToday();
     updateRing();

@@ -204,6 +204,20 @@ def main(xml_path, weeks_dir):
         title, body = open(f, encoding="utf-8").read().split("\n", 1)
         extra.append({"type": "page", "title": title.lstrip("# ").strip(), "html": md_to_html(body)})
 
+    # Extra blocks: tools/src/blocks/<NN-slug>/_block.md ("# Title" + description) + page files *.md
+    extra_blocks = []
+    blocks_root = os.path.join(os.path.dirname(os.path.abspath(weeks_dir)), "blocks")
+    for d in sorted(glob.glob(os.path.join(blocks_root, "*"))):
+        meta = os.path.join(d, "_block.md")
+        if not os.path.isdir(d) or not os.path.exists(meta):
+            continue
+        btitle, bdesc = (open(meta, encoding="utf-8").read() + "\n").split("\n", 1)
+        bpages = []
+        for f in sorted(glob.glob(os.path.join(d, "[0-9]*.md"))):
+            title, body = open(f, encoding="utf-8").read().split("\n", 1)
+            bpages.append({"title": title.lstrip("# ").strip(), "html": md_to_html(body)})
+        extra_blocks.append({"title": btitle.lstrip("# ").strip(), "desc": md_inline(bdesc.strip()), "pages": bpages})
+
     data = {
         "title": "Продакт-менеджер: программа обучения на 6 месяцев",
         "blocks": [s for s in sections if s["type"] == "block"],
@@ -211,6 +225,7 @@ def main(xml_path, weeks_dir):
         "weeks": weeks,
         "notes": notes,
         "fullLessons": full,
+        "extraBlocks": extra_blocks,
     }
     sys.stdout.write("window.COURSE = " + json.dumps(data, ensure_ascii=False, indent=1) + ";\n")
 

@@ -1,5 +1,5 @@
 // Bump VERSION when content changes so phones pick up the update.
-const VERSION = "f69b066305";
+const VERSION = "84fc3d5172";
 const CACHE = "pm-course-" + VERSION;
 const ASSETS = [
   "./", "index.html", "style.css", "app.js", "data.js", "manifest.webmanifest",
